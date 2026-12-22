@@ -316,7 +316,7 @@
             }
           ],
           "oculus": {
-            "version_added": false
+            "version_added": "144.0"
           },
           "opera": {
             "version_added": "128"
@@ -331,7 +331,7 @@
             "version_added": "18"
           },
           "samsunginternet_android": {
-            "version_added": false
+            "version_added": "31.0"
           },
           "webview_android": {
             "version_added": "144"
@@ -740,7 +740,7 @@
             "version_added": "26.5.0"
           },
           "oculus": {
-            "version_added": false
+            "version_added": "152.1"
           },
           "opera": {
             "version_added": "135"

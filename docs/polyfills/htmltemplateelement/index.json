@@ -44,6 +44,65 @@
     "providedByCoreWeb": true
   },
   "mdn": {
+    "HTMLTemplateElement": {
+      "__compat": {
+        "description": "<code>HTMLTemplateElement()</code> constructor",
+        "source_file": "api/HTMLTemplateElement.json",
+        "spec_url": "https://html.spec.whatwg.org/multipage/scripting.html#htmltemplateelement",
+        "status": {
+          "deprecated": false,
+          "experimental": false,
+          "standard_track": true
+        },
+        "support": {
+          "chrome": {
+            "version_added": "67"
+          },
+          "chrome_android": {
+            "version_added": "67"
+          },
+          "edge": {
+            "version_added": "79"
+          },
+          "firefox": {
+            "version_added": "63"
+          },
+          "firefox_android": {
+            "version_added": "63"
+          },
+          "ie": {
+            "version_added": false
+          },
+          "oculus": {
+            "version_added": "6.0"
+          },
+          "opera": {
+            "version_added": "54"
+          },
+          "opera_android": {
+            "version_added": "48"
+          },
+          "safari": {
+            "version_added": false
+          },
+          "safari_ios": {
+            "version_added": false
+          },
+          "samsunginternet_android": {
+            "version_added": "9.0"
+          },
+          "webview_android": {
+            "version_added": "67"
+          },
+          "webview_ios": {
+            "version_added": false
+          }
+        },
+        "tags": [
+          "web-features:customized-built-in-elements"
+        ]
+      }
+    },
     "__compat": {
       "mdn_url": "https://developer.mozilla.org/docs/Web/API/HTMLTemplateElement",
       "source_file": "api/HTMLTemplateElement.json",
@@ -190,7 +249,7 @@
             "version_added": false
           },
           "oculus": {
-            "version_added": false
+            "version_added": "150.1"
           },
           "opera": {
             "version_added": "134"
@@ -308,7 +367,7 @@
             "version_added": false
           },
           "oculus": {
-            "version_added": false
+            "version_added": "146.0"
           },
           "opera": {
             "version_added": "130"
@@ -323,7 +382,7 @@
             "version_added": "26"
           },
           "samsunginternet_android": {
-            "version_added": false
+            "version_added": "31.0"
           },
           "webview_android": {
             "version_added": "146"
@@ -490,7 +549,7 @@
             "version_added": false
           },
           "oculus": {
-            "version_added": false
+            "version_added": "152.1"
           },
           "opera": {
             "version_added": "136"
@@ -632,7 +691,7 @@
             "version_added": false
           },
           "oculus": {
-            "version_added": false
+            "version_added": "152.1"
           },
           "opera": {
             "version_added": "136"

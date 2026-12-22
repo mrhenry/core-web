@@ -414,7 +414,7 @@
             "version_added": false
           },
           "oculus": {
-            "version_added": false
+            "version_added": "150.1"
           },
           "opera": {
             "version_added": "134"
