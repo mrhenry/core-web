@@ -6,8 +6,8 @@
 		"build": "babel src -d lib"
 	},
 	"devDependencies": {
-		"@babel/cli": "^8.1.7",
-		"@babel/core": "^8.1.7",
+		"@babel/cli": "^8.1.8",
+		"@babel/core": "^8.1.9",
 		"@mrhenry/babel-plugin-core-web": "*",
 		"@mrhenry/core-web": "*"
 	},

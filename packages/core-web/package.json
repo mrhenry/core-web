@@ -32,13 +32,13 @@
 		"tsc": "tsc"
 	},
 	"dependencies": {
-		"browserslist": "^4.29.6",
+		"browserslist": "^4.30.0",
 		"semver": "^7.8.6"
 	},
 	"devDependencies": {
 		"@types/node": "^26.6.12",
 		"@types/semver": "*",
-		"typescript": "^7.0.0"
+		"typescript": "^7.1.2"
 	},
 	"bugs": {
 		"url": "https://github.com/mrhenry/core-web/issues"
