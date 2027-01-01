@@ -472,10 +472,10 @@
                 "version_added": "105"
               },
               "firefox": {
-                "version_added": "preview"
+                "version_added": "162"
               },
               "firefox_android": {
-                "version_added": false
+                "version_added": "162"
               },
               "ie": {
                 "version_added": false
@@ -585,7 +585,7 @@
           "spec_url": "https://fetch.spec.whatwg.org/#dom-requestinit-duplex",
           "status": {
             "deprecated": false,
-            "experimental": true,
+            "experimental": false,
             "standard_track": true
           },
           "support": {
@@ -602,10 +602,10 @@
               "version_added": "105"
             },
             "firefox": {
-              "version_added": "preview"
+              "version_added": "162"
             },
             "firefox_android": {
-              "version_added": false
+              "version_added": "162"
             },
             "ie": {
               "version_added": false
