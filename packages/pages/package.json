@@ -39,7 +39,7 @@
     "postcss-preset-env": "^11.6.3",
     "postcss-split-by-media": "*",
     "webpack": "^5.113.0",
-    "webpack-cli": "^7.3.3"
+    "webpack-cli": "^8.0.0"
   },
   "volta": {
     "extends": "../../package.json"
