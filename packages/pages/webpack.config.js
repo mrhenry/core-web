@@ -43,7 +43,9 @@ module.exports = [
 												version: '3.999999.999999',
 												exclude: [
 													"web.dom-collections.iterator",
-													"web.dom-collections.for-each"
+													"web.dom-collections.for-each",
+													"web.atob",
+													"web.btoa"
 												]
 											}
 										]
@@ -83,7 +85,9 @@ module.exports = [
 												version: '3.999999.999999',
 												exclude: [
 													"web.dom-collections.iterator",
-													"web.dom-collections.for-each"
+													"web.dom-collections.for-each",
+													"web.atob",
+													"web.btoa"
 												]
 											}
 										]

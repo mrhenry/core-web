@@ -123,6 +123,8 @@ const babelPresetEnv = require( '@babel/preset-env' );
 					exclude: [
 						"web.dom-collections.iterator",
 						"web.dom-collections.for-each",
+						"web.atob",
+						"web.btoa",
 					],
 				},
 			],
