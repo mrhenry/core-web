@@ -1,14 +1,10 @@
 package browserstack
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"io/ioutil"
 	"math/rand"
-	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -24,6 +20,111 @@ type Browser struct {
 	OSVersion      string               `json:"os_version"`
 	RealMobile     bool                 `json:"real_mobile"`
 	RealBrowser    *browserua.UserAgent `json:"0"`
+}
+
+// Capabilities are W3C WebDriver capabilities for one BrowserStack session.
+// Every key is a W3C standard capability or carries a vendor prefix.
+type Capabilities struct {
+	// BStack holds bstack:options.
+	BStack map[string]any
+	// Standard holds W3C and Appium capabilities.
+	Standard map[string]any
+}
+
+// MarshalJSON renders the W3C session request body, the only shape
+// BrowserStack accepts once the legacy protocol is retired.
+func (c Capabilities) MarshalJSON() ([]byte, error) {
+	alwaysMatch := map[string]any{}
+	for k, v := range c.Standard {
+		alwaysMatch[k] = v
+	}
+
+	if len(c.BStack) > 0 {
+		alwaysMatch["bstack:options"] = c.BStack
+	}
+
+	return json.Marshal(map[string]any{
+		"capabilities": map[string]any{
+			"alwaysMatch": alwaysMatch,
+			"firstMatch":  []map[string]any{{}},
+		},
+	})
+}
+
+// CapabilitiesFor builds the W3C capabilities for a BrowserStack browser.
+//
+// Desktop browsers use browserName/browserVersion, plus os/osVersion when set.
+// Real devices are keyed by os/os_version: the device fixes the OS. No Appium
+// capability is sent, so BrowserStack picks a compatible version and driver.
+// localIdentifier is only sent when non-empty.
+func CapabilitiesFor(b Browser, sessionName, localIdentifier string) Capabilities {
+	caps := Capabilities{
+		BStack: map[string]any{
+			"sessionName": sessionName,
+			"projectName": ProjectName,
+			"local":       true,
+			"video":       true,
+			"debug":       true,
+			// Warnings as well as errors: the failure report shows both levels.
+			"consoleLogs": "warnings",
+			// Stops a session whose client has gone away from holding a
+			// parallel slot. Kept above navigateTimeout.
+			"idleTimeout": 300,
+		},
+		Standard: map[string]any{},
+	}
+
+	if localIdentifier != "" {
+		caps.BStack["localIdentifier"] = localIdentifier
+	}
+
+	// Network logging breaks Edge 16 session startup on some BrowserStack machines.
+	if !(strings.EqualFold(b.Browser, "edge") && b.BrowserVersion == "16.0") {
+		caps.BStack["networkLogs"] = true
+	}
+
+	// Desktop browsers are keyed by browser/browser_version.
+	if b.Device == "" {
+		if b.Browser != "" {
+			caps.Standard["browserName"] = b.Browser
+		}
+
+		if b.BrowserVersion != "" {
+			caps.Standard["browserVersion"] = b.BrowserVersion
+		}
+
+		if b.OS != "" {
+			caps.BStack["os"] = b.OS
+		}
+
+		if b.OSVersion != "" {
+			caps.BStack["osVersion"] = b.OSVersion
+		}
+
+		return caps
+	}
+
+	// browserName's value must be a browser ("safari"), not a device alias.
+	caps.Standard["browserName"] = mobileBrowserName(b)
+	caps.Standard["platformName"] = strings.ToLower(b.OS)
+	caps.BStack["deviceName"] = b.Device
+	caps.BStack["osVersion"] = b.OSVersion
+	caps.BStack["realMobile"] = true
+
+	return caps
+}
+
+// mobileBrowserName maps a device alias from the REST list ("iphone", "ipad",
+// "android") onto the W3C browser name BrowserStack runs on it.
+func mobileBrowserName(b Browser) string {
+	switch strings.ToLower(b.Browser) {
+	case "iphone", "ipad", "ios":
+		return "safari"
+	case "android":
+		return "chrome"
+	default:
+		return b.Browser
+	}
 }
 
 type BrowsersByTestSpeed []Browser
@@ -77,6 +178,8 @@ func (x *Client) ReducedBrowsers(ctx context.Context) ([]Browser, error) {
 		return nil, err
 	}
 
+	browsers = preferWindowsPlatform(browsers)
+
 	rand.Seed(time.Now().UnixNano())
 	rand.Shuffle(len(browsers), func(i, j int) {
 		browsers[i], browsers[j] = browsers[j], browsers[i]
@@ -115,7 +218,12 @@ func (x *Client) ReducedBrowsers(ctx context.Context) ([]Browser, error) {
 			}
 		}
 
-		key, b := browserForReducedSet(b)
+		raw := b
+		key, b := browserForReducedSet(raw)
+		if isDesktopChromeOrFirefox(raw) && strings.EqualFold(raw.OS, "Windows") {
+			b.OS = raw.OS
+			b.OSVersion = raw.OSVersion
+		}
 		if strings.HasPrefix(key, "ios/") {
 			b.RealMobile = true
 		}
@@ -134,6 +242,14 @@ func (x *Client) ReducedBrowsers(ctx context.Context) ([]Browser, error) {
 			continue // seemingly broken in browserstack
 		case "safari/5.1":
 			continue // seemingly broken in browserstack
+		case "safari/7.1":
+			continue // old Safari on macOS does not route local testing
+		case "safari/8.0":
+			continue // old Safari on macOS does not route local testing
+		case "safari/9.1":
+			continue // old Safari on macOS does not route local testing
+		case "safari/10.1":
+			continue // old Safari on macOS does not route local testing
 		default:
 		}
 
@@ -247,6 +363,73 @@ func (x *Client) ReducedBrowsers(ctx context.Context) ([]Browser, error) {
 	return out, nil
 }
 
+func isDesktopChromeOrFirefox(b Browser) bool {
+	if b.Device != "" {
+		return false
+	}
+
+	return strings.EqualFold(b.Browser, "chrome") || strings.EqualFold(b.Browser, "firefox")
+}
+
+func windowsVersionRank(v string) int {
+	switch v {
+	case "10":
+		return 50
+	case "11":
+		return 40
+	case "8.1":
+		return 30
+	case "8":
+		return 20
+	case "7":
+		return 10
+	default:
+		return 0
+	}
+}
+
+// preferWindowsPlatform replaces rows for desktop Chrome and Firefox with a
+// Windows row when one is offered. Old macOS images do not route local testing.
+func preferWindowsPlatform(browsers []Browser) []Browser {
+	best := map[string]Browser{}
+	rank := map[string]int{}
+
+	for _, b := range browsers {
+		if !isDesktopChromeOrFirefox(b) || !strings.EqualFold(b.OS, "Windows") {
+			continue
+		}
+
+		key := b.Browser + "/" + b.BrowserVersion
+		r := windowsVersionRank(b.OSVersion)
+		if existing, ok := rank[key]; !ok || r > existing {
+			rank[key] = r
+			best[key] = b
+		}
+	}
+
+	out := make([]Browser, 0, len(browsers))
+	seen := map[string]bool{}
+
+	for _, b := range browsers {
+		if isDesktopChromeOrFirefox(b) {
+			key := b.Browser + "/" + b.BrowserVersion
+			if chosen, ok := best[key]; ok {
+				if seen[key] {
+					continue
+				}
+
+				seen[key] = true
+				out = append(out, chosen)
+				continue
+			}
+		}
+
+		out = append(out, b)
+	}
+
+	return out
+}
+
 func browserForReducedSet(b Browser) (string, Browser) {
 	if b.Device != "" {
 		bb := Browser{
@@ -267,52 +450,4 @@ func browserForReducedSet(b Browser) (string, Browser) {
 	}
 
 	return bb.ResultKey(), bb
-}
-
-func (x *Client) Browsers(parentCtx context.Context) ([]Browser, error) {
-	ctx, cancel := context.WithTimeout(parentCtx, time.Second*15)
-	defer cancel()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.browserstack.com/automate/browsers.json", nil)
-	if err != nil {
-		return nil, err
-	}
-
-	resp, err := x.http.Do(req)
-	if err != nil {
-		return nil, err
-	}
-
-	defer resp.Body.Close()
-
-	b, err := ioutil.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-
-	if strings.Contains(string(b), "HTTP Basic: Access denied.") {
-		return nil, errors.New("Access denied")
-	}
-
-	buf := bytes.NewBuffer(b)
-
-	decoder := json.NewDecoder(buf)
-
-	if resp.StatusCode != 200 {
-		apiErr := &Error{}
-		err := decoder.Decode(apiErr)
-		if err != nil {
-			return nil, err
-		}
-
-		return nil, apiErr
-	}
-
-	apiResp := []Browser{}
-	err = decoder.Decode(&apiResp)
-	if err != nil {
-		return nil, err
-	}
-
-	return apiResp, nil
 }
