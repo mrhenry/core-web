@@ -192,6 +192,7 @@ func (x *Client) RunTest(parentCtx context.Context, browser Browser, sessionName
 				test.start = time.Now()
 				test.end = test.start
 				test.err = err
+				logTestResult(browser, test)
 				sendResult(ctx, out, test)
 				continue
 			}
@@ -208,11 +209,22 @@ func (x *Client) RunTest(parentCtx context.Context, browser Browser, sessionName
 			}
 			mu.RUnlock()
 
+			logTestResult(browser, result)
+
 			if !sendResult(ctx, out, result) {
 				return ctx.Err()
 			}
 		}
 	}
+}
+
+func logTestResult(browser Browser, result Test) {
+	if result.Success() {
+		log.Printf("%s - %s - passed (%s)", browser.ResultKey(), result.Path, result.Duration())
+		return
+	}
+
+	log.Printf("%s - %s - failed (%s): %v", browser.ResultKey(), result.Path, result.Duration(), result.Err())
 }
 
 func sendResult(ctx context.Context, out chan Test, result Test) bool {
